@@ -1,79 +1,169 @@
-# ✨ 추억 가계부 (Memoir Account Book)
-> **"단순한 가계부를 넘어, 오늘의 소비와 추억을 한 장의 카드로 남기는 감성 기록 서비스"**
+# 추억 가계부 — Backend
 
-본 프로젝트는 신입 개발자로서 **사용자 중심의 UI/UX 설계**와 **안정적인 백엔드 API 구축**, 그리고 **데이터 시각화** 역량을 증명하기 위해 제작되었습니다. 최근 트렌드인 **'Butter Yellow' 파스텔 테마**와 **모바일 퍼스트 디자인**을 적용하여 실제 앱을 사용하는 듯한 완성도를 자랑합니다.
+> 오늘의 소비 기록과 그날의 추억(일기·사진)을 한 장의 카드로 남기는 가계부 서비스의 **백엔드 REST API 서버**입니다.
 
----
-
-## 🚀 주요 기능 (Key Features)
-
-### 1. 감성적인 데이터 기록 & 관리
-- **추억 카드 시스템 (Photo Upload):** 거래 내역 입력 시 '오늘의 기록'과 함께 **실제 사진**을 업로드할 수 있습니다. 메인 화면에서 폴라로이드 사진 느낌의 감성적인 카드로 시각화됩니다. (UUID 기반 파일 관리 및 정적 리소스 핸들링 적용)
-- **실실시간 지출 분석:** `Recharts`를 활용하여 카테고리별 지출 비중을 파이 차트로 제공합니다.
-- **예산 관리 시스템:** 이번 달 목표 예산을 설정하고, 지출 현황을 게이지 바(`LinearProgress`)로 실시간 추적합니다. (예산 80% 초과 시 경고 색상 변경 로직 적용)
-- **지능형 카테고리 분리:** 수입(월급, 보너스 등)과 지출(식비, 교통 등)의 성격에 맞게 카테고리를 분리하여 입력 편의성을 높였습니다.
-
-### 2. 고도화된 UI/UX
-- **추억 검색 서비스 (Search):** 키워드(일기 제목, 본문, 카테고리) 기반의 **서버 사이드 검색 엔진**을 구축하여 과거의 기록을 빠르게 찾을 수 있습니다. (500ms 디바운싱 적용으로 성능 최적화)
-- **자주 쓰는 가계부 (Favorites):** 반복되는 지출/수입은 '즐겨찾기' 템플릿으로 등록하여 클릭 한 번으로 빠르게 입력할 수 있습니다. 각 카테고리에 맞춘 전용 아이콘 시스템을 도입했습니다.
-- **모바일 앱 스타일 레이아웃:** 폰 프레임 디자인과 하단 플로팅 탭 바(Floating Bottom Bar)를 통해 네이티브 앱과 유사한 UX를 제공합니다.
-- **트렌디한 테마:** '버터 옐로우'와 '크림' 컬러를 조합한 파스텔 톤 디자인 시스템을 구축했습니다.
-- **Glassmorphism:** 입력 폼에 반투명 유리 효과를 적용하여 현대적이고 입체적인 디자인을 구현했습니다.
-- **금액 포맷팅:** 숫자 입력 시 실시간으로 천 단위 콤마(`,`)를 적용하고 음수 입력을 차단하는 등 사용자 편의성을 극대화했습니다.
-
-### 3. 안정적인 백엔드 & 보안
-- **BCrypt 암호화:** 사용자의 비밀번호를 해시 알고리즘(BCrypt)으로 암호화하여 DB 보안성을 확보했습니다.
-- **JWT 인증 시스템:** JSON Web Token을 활용하여 보안 인증 체계를 구축하고, Axios 인터셉터를 통해 프론트엔드와 안전하게 통신합니다.
-- **1:1 엔티티 설계:** `Transaction`(거래)과 `Diary`(일기) 테이블을 1:1 관계로 설계하여 데이터의 독립성과 확장성을 고려했습니다.
+- 프론트엔드: [junhyeok0929/memoir-frontend](https://github.com/junhyeok0929/memoir-frontend)
+- 개인 프로젝트로 기획과 백엔드 개발을 진행했습니다.
 
 ---
 
 ## 🛠 Tech Stack
 
-### Frontend
-- **React 18**
-- **Material-UI (MUI)**: 커스텀 테마 및 디자인 시스템 구축
-- **Framer Motion**: 부드러운 리스트 전환 및 컴포넌트 애니메이션
-- **Recharts**: 지출 통계 데이터 시각화
-- **Axios**: API 통신 및 JWT 인터셉터 처리
+| 구분 | 사용 기술 |
+|---|---|
+| 언어 | Java 17 |
+| 프레임워크 | Spring Boot 3.5.6 (Spring Web, Spring Data JPA, Spring Security) |
+| 인증 | JWT (jjwt 0.12.3, HS256) + Spring Security 필터 |
+| 데이터베이스 | MySQL, H2 (runtime 의존성 포함) |
+| 빌드 도구 | Gradle 8.14.3 (Wrapper) |
+| 기타 | Lombok |
 
-### Backend
-- **Spring Boot 3.x**
-- **Spring Security & JWT**: 보안 및 인증 처리
-- **Spring Data JPA**: MySQL 연동 및 ORM 처리
-- **Lombok**: 생산성 향상 및 코드 간결화
-- **MySQL**: 관계형 데이터베이스 관리
+## 📂 패키지 구조
 
----
+```text
+com.memoir.accountbook
+├── AccountbookApplication.java
+├── Member / Transaction / Diary / FavoriteTransaction / TransactionType   # JPA 엔티티
+├── WebConfig.java                     # CORS, /uploads/** 정적 리소스 매핑
+├── config/SecurityConfig.java         # SecurityFilterChain, CORS, BCryptPasswordEncoder
+├── controller/                        # MemberController, TransactionController, FavoriteController
+├── dto/                               # 요청·응답 DTO
+├── exception/                         # CustomException, ErrorCode, ErrorResponse, GlobalExceptionHandler
+├── jwt/                               # JwtTokenProvider, JwtAuthenticationFilter
+├── repository/                        # Spring Data JPA 리포지토리
+├── service/                           # MemberService, TransactionService, FavoriteService
+└── util/SecurityUtil.java             # SecurityContext에서 로그인한 사용자 이메일 조회
+```
 
-## 📂 Trouble Shooting (문제 해결 경험)
+## 🗃 데이터 모델
 
-### 1. 프론트-백 API 엔드포인트 불일치 해결
-- **문제:** 로그인 시도 시 404/405 에러 발생.
-- **원인:** 프론트엔드 요청 경로(`/api/auth`)와 백엔드 컨트롤러 경로(`/api/members`)의 명세가 달랐음.
-- **해결:** 개발자 도구의 Network 탭을 활용해 요청 주소를 대조하고, RESTful API 설계 규칙에 맞춰 경로를 통일하여 통신 성공.
+```mermaid
+erDiagram
+    MEMBER ||--o{ TRANSACTION : "작성"
+    MEMBER ||--o{ FAVORITE_TRANSACTIONS : "등록"
+    TRANSACTION ||--o| DIARY : "1:1 (diary_id)"
+```
 
-### 2. 비밀번호 암호화 및 검증 로직 구현
-- **문제:** DB에 암호화되어 저장된 비밀번호와 로그인 시 입력값이 일치하지 않아 인증 실패.
-- **해결:** `PasswordEncoder.matches()` 메소드를 활용하여 입력된 평문과 해시된 값을 안전하게 비교하도록 로직 보완.
+- **`Member`** — 이메일(unique), BCrypt로 해시한 비밀번호, 닉네임, 가입 시각
+- **`Transaction`** — 거래일, 유형(`INCOME` / `EXPENSE` / `TRANSFER`), 금액, 카테고리, 회원(N:1), 일기(1:1)
+- **`Diary`** — 제목, 내용, 사진 파일명(`imageUrl`), 작성 시각 · `Transaction`과 1:1이며 `CascadeType.ALL` + `orphanRemoval = true`로 함께 저장·삭제됩니다.
+- **`FavoriteTransaction`** — 반복 입력용 즐겨찾기 템플릿(이름, 유형, 금액, 카테고리)
 
-### 3. 모바일 프레임 내부 하단 바 고정 이슈
-- **문제:** `fixed` 포지션 사용 시 하단 바가 폰 프레임 바깥(브라우저 하단)에 위치하는 문제 발생.
-- **해결:** `App.js`에서 공통 레이아웃 구조를 잡고 `absolute` 포지션을 활용하여 폰 프레임 내부 하단에 고정함으로써 실제 앱과 동일한 레이아웃 구현.
+### Diary 엔티티 안내
 
-### 4. 업로드 이미지 접근 권한(403 Forbidden) 해결
-- **문제:** 이미지 업로드 후 조회를 시도했으나 `403 Forbidden` 발생.
-- **원인:** Spring Security 설정에서 정적 리소스 경로인 `/uploads/**`에 대한 접근을 인증된 사용자만 가능하게 제한했기 때문.
-- **해결:** `SecurityConfig.java`의 `requestMatchers`에 `/uploads/**` 경로를 `permitAll()`로 추가하여 공용 접근이 가능하도록 조치.
+`Diary` 엔티티(`diary` 테이블)는 스키마에 존재하고 거래와 1:1로 연결되어 저장됩니다.
+다만 현재는 **별도의 `DiaryController` / `DiaryService` / `DiaryRepository`가 없고**, 일기 작성·수정·삭제는 거래 API(`POST` / `PUT` / `DELETE /api/transactions`)의 `diaryTitle`, `diaryContent`, `imageUrl` 필드로 거래와 함께 처리됩니다.
+일기만 따로 다루는 독립적인 일기 CRUD API는 다음 작업으로 분리할 예정입니다.
 
----
+## 🔐 인증 흐름 (JWT)
 
-## ⚙️ 시작하기 (Quick Start)
+1. `POST /api/members/signup` — 비밀번호를 `BCryptPasswordEncoder`로 해시해 저장
+2. `POST /api/members/login` — 이메일·비밀번호 확인 후 JWT 발급 (`accessToken`, HS256, 유효 시간 1시간)
+3. 요청이 오면 `JwtAuthenticationFilter`(`OncePerRequestFilter`)가 `Authorization: Bearer {token}` 헤더의 토큰을 검증하고, 통과하면 이메일을 principal로 `SecurityContext`에 등록
+4. `SecurityConfig` — 세션을 쓰지 않는 `STATELESS` 구성. `/api/members/signup`, `/api/members/login`, `/h2-console/**`, `/uploads/**`만 `permitAll`이고 나머지는 인증 필요
+5. 컨트롤러는 `SecurityUtil.getCurrentUserEmail()`로 로그인한 이메일을 꺼내고, 서비스는 거래 단건 조회·수정·삭제 시 `member.email`과 비교해 본인 소유인지 확인
 
-### Backend
-1. `application.properties`에서 MySQL 정보 설정
-2. `./gradlew bootRun` 실행 (포트: 8088)
+> 현재는 Access Token만 있고 Refresh Token은 없습니다. 토큰이 1시간 뒤 만료되면 다시 로그인해야 하며, Refresh Token(Redis 저장 등) 도입이 다음 개선 목표입니다.
 
-### Frontend
-1. `npm install`
-2. `npm start` 실행 (포트: 3000)
+## 📡 API
+
+모든 응답은 JSON입니다. 인증이 필요한 API는 `Authorization: Bearer {accessToken}` 헤더를 붙입니다.
+
+### 회원 `/api/members`
+
+| Method | Path | 설명 | 인증 |
+|---|---|---|---|
+| POST | `/api/members/signup` | 회원가입 (`email`, `password`, `nickname`) | 불필요 |
+| POST | `/api/members/login` | 로그인 → `{ "accessToken": "..." }` | 불필요 |
+
+### 거래·일기 `/api/transactions`
+
+| Method | Path | 설명 |
+|---|---|---|
+| POST | `/api/transactions` | 거래 생성 (선택: `diaryTitle`, `diaryContent`, `imageUrl`을 함께 보내면 일기도 저장) |
+| GET | `/api/transactions/daily?date=yyyy-MM-dd` | 하루치 거래 목록 |
+| GET | `/api/transactions/monthly?year=2026&month=3` | 한 달 거래 목록 |
+| GET | `/api/transactions/summary/monthly?year=2026&month=3` | 월 합계(수입·지출)와 카테고리별 합계 |
+| GET | `/api/transactions/{transactionId}` | 거래 단건 조회 (본인 것만) |
+| PUT | `/api/transactions/{transactionId}` | 거래 수정 (본인 것만, 일기 내용도 함께 갱신) |
+| DELETE | `/api/transactions/{transactionId}` | 거래 삭제 (본인 것만, 연결된 일기도 함께 삭제) |
+| GET | `/api/transactions/search?query=...` | 카테고리·일기 제목·일기 내용 키워드 검색 |
+| POST | `/api/transactions/upload` | 이미지 업로드 (`multipart/form-data`, 필드명 `file`) → 저장된 파일명 반환 |
+
+거래 생성·수정 요청 본문 예시:
+
+```json
+{
+  "transactionDate": "2026-03-25",
+  "type": "EXPENSE",
+  "amount": 8500,
+  "category": "식비",
+  "diaryTitle": "점심에 먹은 국밥",
+  "diaryContent": "비 오는 날엔 역시 돼지국밥",
+  "imageUrl": "업로드 API가 반환한 파일명"
+}
+```
+
+### 즐겨찾기 `/api/favorites`
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/api/favorites` | 내 즐겨찾기 목록 |
+| POST | `/api/favorites` | 즐겨찾기 생성 (`templateName`, `type`, `amount`, `category`) |
+| DELETE | `/api/favorites/{favoriteId}` | 즐겨찾기 삭제 |
+
+### 업로드 이미지
+
+`POST /api/transactions/upload`로 저장한 파일은 `app.upload.dir` 디렉터리에 UUID 파일명으로 저장되고, `GET /uploads/{파일명}`으로 인증 없이 조회할 수 있습니다.
+
+## ⚠️ 예외 처리
+
+`GlobalExceptionHandler`(`@RestControllerAdvice`)가 예외를 HTTP 상태와 응답으로 변환합니다.
+
+| 예외 | HTTP 상태 | 응답 |
+|---|---|---|
+| `CustomException` (예: `EMAIL_ALREADY_EXISTS`, `MEMBER_NOT_FOUND`, `INVALID_PASSWORD`) | `ErrorCode`에 정의된 상태 (409 / 404 / 400) | `{ "status": 409, "message": "이미 존재하는 이메일입니다." }` |
+| `IllegalArgumentException` | 400 | 평문 메시지 |
+| 그 외 `Exception` | 500 | 평문 메시지 |
+
+## 🚀 실행하기
+
+### 1. 사전 준비
+
+- JDK 17
+- MySQL 데이터베이스(`memoir_db`)와 계정
+
+### 2. 설정 (환경 변수)
+
+`src/main/resources/application.properties`는 아래 환경 변수를 읽고, 값이 없으면 로컬 개발용 기본값을 사용합니다. 변수 이름과 예시는 [`src/main/resources/application-example.properties`](src/main/resources/application-example.properties)에 정리해 두었습니다.
+
+| 환경 변수 | 설명 | 기본값 |
+|---|---|---|
+| `DB_URL` | MySQL JDBC URL | `jdbc:mysql://localhost:3306/memoir_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8` |
+| `DB_USERNAME` | DB 사용자명 | `memoir_user` |
+| `DB_PASSWORD` | DB 비밀번호 | (빈 값) |
+| `JWT_SECRET` | JWT 서명 키 (HS256, **32바이트 이상**) | 로컬 개발용 임시 문자열 |
+| `UPLOAD_DIR` | 업로드 이미지 저장 디렉터리 | `./uploads` |
+| `CORS_ALLOWED_ORIGINS` | CORS 허용 origin (쉼표로 구분) | `http://localhost:3000,http://127.0.0.1:3000` |
+| `SERVER_PORT` | 서버 포트 | `8088` |
+
+> **보안 주의:** 실제 비밀번호와 JWT 서명 키는 저장소에 커밋하지 않습니다. `JWT_SECRET` 기본값은 로컬 개발용이므로 실제 배포에는 새로 발급한 32바이트 이상의 값을 사용하세요. 예전에 `application.properties`에 커밋된 값은 Git 이력에 남아 있으므로, 실제 서비스에 쓴다면 반드시 **새 값으로 교체**해야 합니다.
+
+### 3. 실행
+
+```bash
+./gradlew bootRun    # Windows: gradlew.bat bootRun
+```
+
+기본 포트는 `8088`입니다.
+
+### 4. 프론트엔드 연결
+
+[memoir-frontend](https://github.com/junhyeok0929/memoir-frontend)에서 `REACT_APP_API_URL`을 이 서버 주소(예: `http://localhost:8088`)로 설정해 실행합니다.
+
+## 📌 알려진 한계 / 개선 예정
+
+- Refresh Token이 없어 1시간마다 다시 로그인해야 합니다.
+- 일기(`Diary`)가 거래 API에 묶여 있어 일기만 따로 조회·작성하는 API가 없습니다.
+- 이미지 업로드는 로컬 디스크에 저장하며, 파일 크기·형식 검증이 아직 없습니다.
+- 자동화된 테스트는 컨텍스트 로딩 테스트(`contextLoads`) 하나만 있습니다.
