@@ -6,26 +6,33 @@ import com.memoir.accountbook.dto.TransactionResponseDto;
 import com.memoir.accountbook.dto.TransactionUpdateRequestDto;
 import com.memoir.accountbook.service.TransactionService;
 import com.memoir.accountbook.util.SecurityUtil;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequiredArgsConstructor
 @RequestMapping("/api/transactions")
-@CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"})
 public class TransactionController {
 
     private final TransactionService transactionService;
-    private final String UPLOAD_DIR = "D:/dev/uploads/";
+    private final Path uploadDir;
+
+    public TransactionController(TransactionService transactionService,
+                                 @Value("${app.upload.dir:./uploads}") String uploadDir) {
+        this.transactionService = transactionService;
+        this.uploadDir = Path.of(uploadDir).toAbsolutePath().normalize();
+    }
 
     // 이미지 파일 업로드 API
     @PostMapping("/upload")
@@ -37,11 +44,12 @@ public class TransactionController {
         try {
             // 1. 저장할 파일명 생성 (UUID 활용)
             String originalFilename = file.getOriginalFilename();
-            String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-            String savedFilename = UUID.randomUUID().toString() + extension;
+            String extension = StringUtils.getFilenameExtension(originalFilename);
+            String savedFilename = UUID.randomUUID().toString() + (extension != null ? "." + extension : "");
 
-            // 2. 파일 저장
-            File dest = new File(UPLOAD_DIR + savedFilename);
+            // 2. 업로드 디렉터리를 만들고 파일 저장
+            Files.createDirectories(uploadDir);
+            File dest = uploadDir.resolve(savedFilename).toFile();
             file.transferTo(dest);
 
             // 3. 저장된 파일명 반환
@@ -80,16 +88,12 @@ public class TransactionController {
         return ResponseEntity.ok(summary);
     }
 
-    // 새 거래 내역 및 일기 작성
+    // 새 거래 내역 및 일기 작성 (예외는 GlobalExceptionHandler가 처리)
     @PostMapping
-    public ResponseEntity<?> createTransaction(@RequestBody TransactionCreateRequestDto requestDto) {
-        try {
-            String email = SecurityUtil.getCurrentUserEmail();
-            Long transactionId = transactionService.createTransaction(email, requestDto);
-            return ResponseEntity.status(201).body(transactionId);
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("저장 중 오류 발생: " + e.getMessage());
-        }
+    public ResponseEntity<Long> createTransaction(@RequestBody TransactionCreateRequestDto requestDto) {
+        String email = SecurityUtil.getCurrentUserEmail();
+        Long transactionId = transactionService.createTransaction(email, requestDto);
+        return ResponseEntity.status(201).body(transactionId);
     }
 
     // 특정 거래 내역 상세 조회 (보안 강화: email 추가)
